@@ -6,11 +6,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   initUI();
   
   if (document.getElementById('product-grid')) {
-    await loadProducts();
+    await loadProducts(); // Homepage
+  }
+  
+  if (document.getElementById('shop-grid')) {
+    await loadShop(); // Collections page
   }
   
   if (document.getElementById('product-container')) {
-    await loadProductDetail();
+    await loadProductDetail(); // Product details
   }
 });
 
@@ -45,7 +49,50 @@ function initUI() {
   }
   
   window.openCart = openCart;
-  window.addToCart = addToCart; // Make globally accessible for inline handlers
+  window.addToCart = addToCart;
+
+  // Mobile filters toggle
+  const filterBtn = document.createElement('button');
+  filterBtn.className = 'btn btn--outline';
+  filterBtn.style.marginBottom = '1rem';
+  filterBtn.style.display = 'none'; // Only show on mobile via CSS if needed, or JS
+  filterBtn.innerText = 'Filters';
+  filterBtn.onclick = () => document.getElementById('shop-filters')?.classList.toggle('mobile-open');
+  
+  const sortBar = document.querySelector('.sort-bar');
+  if(sortBar && window.innerWidth < 900) {
+    sortBar.parentNode.insertBefore(filterBtn, sortBar);
+    filterBtn.style.display = 'inline-flex';
+  }
+}
+
+function createProductCardHTML(product, isWide = false) {
+  const img1 = product.images.edges[0]?.node?.url || '';
+  const img2 = product.images.edges[1]?.node?.url || img1;
+  const price = product.priceRange.minVariantPrice;
+  const firstVariant = product.variants.edges[0]?.node;
+
+  return `
+    <div class="product-card ${isWide ? 'product-card--wide' : ''}">
+      <a href="product.html?handle=${product.handle}" style="display:block;">
+        <div class="product-card__image-wrap">
+          <img src="${img1}" alt="${product.title}" class="product-card__image product-card__image--primary">
+          <img src="${img2}" alt="${product.title} alt" class="product-card__image product-card__image--alt">
+          ${firstVariant?.availableForSale ? '' : '<div class="product-card__badge" style="background:#131211;">SOLD OUT</div>'}
+          
+          <div class="product-card__quick-add">
+            <button class="btn btn--clay btn--full" onclick="event.preventDefault(); window.addToCart('${firstVariant?.id}', this)" ${!firstVariant?.availableForSale ? 'disabled' : ''}>
+              ${firstVariant?.availableForSale ? 'ADD TO CART' : 'SOLD OUT'}
+            </button>
+          </div>
+        </div>
+        <div class="product-card__info">
+          <h3 class="product-card__name">${product.title}</h3>
+          <div class="product-card__price">${formatPrice(price.amount, price.currencyCode)}</div>
+        </div>
+      </a>
+    </div>
+  `;
 }
 
 async function loadProducts() {
@@ -53,41 +100,31 @@ async function loadProducts() {
   try {
     const productsData = await fetchProducts(4);
     const products = productsData.edges.map(e => e.node);
-    
     grid.innerHTML = ''; 
-
     products.forEach((product, index) => {
-      const isWide = index === 0; 
-      const img1 = product.images.edges[0]?.node?.url || '';
-      const img2 = product.images.edges[1]?.node?.url || img1;
-      const price = product.priceRange.minVariantPrice;
-      const firstVariant = product.variants.edges[0]?.node;
-
-      const card = document.createElement('div');
-      card.className = `product-card ${isWide ? 'product-card--wide' : ''}`;
-      card.innerHTML = `
-        <a href="product.html?handle=${product.handle}" style="display:block;">
-          <div class="product-card__image-wrap">
-            <img src="${img1}" alt="${product.title}" class="product-card__image product-card__image--primary">
-            <img src="${img2}" alt="${product.title} alt" class="product-card__image product-card__image--alt">
-            ${firstVariant?.availableForSale ? '' : '<div class="product-card__badge" style="background:#131211;">SOLD OUT</div>'}
-            
-            <div class="product-card__quick-add">
-              <button class="btn btn--clay btn--full" onclick="event.preventDefault(); window.addToCart('${firstVariant?.id}', this)" ${!firstVariant?.availableForSale ? 'disabled' : ''}>
-                ${firstVariant?.availableForSale ? 'ADD TO CART' : 'SOLD OUT'}
-              </button>
-            </div>
-          </div>
-          <div class="product-card__info">
-            <h3 class="product-card__name">${product.title}</h3>
-            <div class="product-card__price">${formatPrice(price.amount, price.currencyCode)}</div>
-          </div>
-        </a>
-      `;
-      grid.appendChild(card);
+      grid.innerHTML += createProductCardHTML(product, index === 0);
     });
   } catch (error) {
     console.error('Error loading products:', error);
+  }
+}
+
+async function loadShop() {
+  const grid = document.getElementById('shop-grid');
+  const countEl = document.getElementById('shop-count');
+  try {
+    const productsData = await fetchProducts(20);
+    const products = productsData.edges.map(e => e.node);
+    grid.innerHTML = ''; 
+    countEl.innerText = `${products.length} Products`;
+    products.forEach((product, index) => {
+      // Create some visual rhythm in the grid
+      const isWide = index === 2 || index === 7;
+      grid.innerHTML += createProductCardHTML(product, isWide);
+    });
+  } catch (error) {
+    console.error('Error loading shop:', error);
+    grid.innerHTML = '<p>Error loading products.</p>';
   }
 }
 
@@ -114,7 +151,6 @@ async function loadProductDetail() {
     
     let selectedVariant = variants.find(v => v.availableForSale) || variants[0];
 
-    // Build the variant selector HTML if multiple sizes
     let variantSelectorHtml = '';
     if (variants.length > 1) {
       variantSelectorHtml = `
@@ -124,8 +160,6 @@ async function loadProductDetail() {
             ${variants.map(v => {
               const isSelected = v.id === selectedVariant.id;
               const disabled = !v.availableForSale;
-              
-              // SOP styling for variants
               const bg = isSelected ? '#1A1817' : '#f7f4ee';
               const color = isSelected ? '#F4F1EC' : '#1A1817';
               const border = isSelected ? '#1A1817' : '#b9b5ae';
@@ -144,7 +178,6 @@ async function loadProductDetail() {
       `;
     }
 
-    // Accordions
     const accordionsHtml = `
       <div class="accordion" style="margin-top: 2rem;">
         <div class="accordion__item">
@@ -193,23 +226,18 @@ async function loadProductDetail() {
             <h1 class="product-info__title">${product.title}</h1>
             <div class="product-info__price">${formatPrice(price.amount, price.currencyCode)}</div>
           </div>
-          
           <hr class="product-info__divider">
-          
           ${variantSelectorHtml}
-          
           <div class="product-info__actions" style="margin-top:1.5rem;">
             <button id="add-to-cart-btn" class="btn btn--primary btn--full" ${!selectedVariant.availableForSale ? 'disabled' : ''}>
               ${selectedVariant.availableForSale ? 'ADD TO CART' : 'SOLD OUT'}
             </button>
           </div>
-          
           ${accordionsHtml}
         </div>
       </div>
     `;
 
-    // Handle variant clicks
     const variantBtns = container.querySelectorAll('.variant-btn');
     const addToCartBtn = document.getElementById('add-to-cart-btn');
     
@@ -218,25 +246,16 @@ async function loadProductDetail() {
         const id = btn.getAttribute('data-id');
         const variant = variants.find(v => v.id === id);
         if (!variant.availableForSale) return;
-        
         selectedVariant = variant;
-        
-        // Update UI
         variantBtns.forEach(b => {
-          b.style.background = '#f7f4ee';
-          b.style.color = '#1A1817';
-          b.style.border = '1px solid #b9b5ae';
+          b.style.background = '#f7f4ee'; b.style.color = '#1A1817'; b.style.border = '1px solid #b9b5ae';
         });
-        btn.style.background = '#1A1817';
-        btn.style.color = '#F4F1EC';
-        btn.style.border = '1px solid #1A1817';
-        
+        btn.style.background = '#1A1817'; btn.style.color = '#F4F1EC'; btn.style.border = '1px solid #1A1817';
         addToCartBtn.disabled = false;
         addToCartBtn.innerText = 'ADD TO CART';
       });
     });
 
-    // Handle Add to Cart
     if (addToCartBtn) {
       addToCartBtn.addEventListener('click', async () => {
         const origText = addToCartBtn.innerText;
@@ -257,7 +276,6 @@ async function loadProductDetail() {
 async function addToCart(variantId, btnElement = null) {
   try {
     const lines = [{ merchandiseId: variantId, quantity: 1 }];
-    
     if (!currentCart) {
       const data = await cartCreate(lines);
       currentCart = data.cart;
@@ -265,27 +283,17 @@ async function addToCart(variantId, btnElement = null) {
       const data = await cartLinesAdd(currentCart.id, lines);
       currentCart = data.cart;
     }
-    
     updateCartUI();
     window.openCart();
-    
-    if(btnElement) {
-       btnElement.innerText = 'ADD TO CART';
-       btnElement.disabled = false;
-    }
+    if(btnElement) { btnElement.innerText = 'ADD TO CART'; btnElement.disabled = false; }
   } catch (error) {
     console.error('Error adding to cart:', error);
-    alert('Could not add item to cart.');
-    if(btnElement) {
-       btnElement.innerText = 'ADD TO CART';
-       btnElement.disabled = false;
-    }
+    if(btnElement) { btnElement.innerText = 'ADD TO CART'; btnElement.disabled = false; }
   }
 }
 
 function updateCartUI() {
   if (!currentCart) return;
-
   const countEl = document.getElementById('cart-count');
   const itemsContainer = document.getElementById('cart-items');
   const subtotalEl = document.getElementById('cart-subtotal');
@@ -330,7 +338,6 @@ function updateCartUI() {
       checkoutBtn.style.pointerEvents = 'auto';
       checkoutBtn.href = currentCart.checkoutUrl;
     }
-    
   } else {
     if(itemsContainer && emptyMsg) {
       itemsContainer.innerHTML = '';
@@ -343,7 +350,6 @@ function updateCartUI() {
       checkoutBtn.href = '#';
     }
   }
-
   if (currentCart.cost && currentCart.cost.subtotalAmount && subtotalEl) {
     subtotalEl.innerText = formatPrice(currentCart.cost.subtotalAmount.amount, currentCart.cost.subtotalAmount.currencyCode);
   }
