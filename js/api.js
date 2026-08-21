@@ -1,12 +1,22 @@
 ﻿/* ============================================================
    ASHFIELD — Shopify Storefront API Client
-   Domain:  ashfield-sdtkgk2b.myshopify.com
-   Token:   db0af6d0d1914551c0933c9cfeef76e7
    ============================================================ */
 
-const SHOPIFY_DOMAIN   = 'ashfield-sdtkgk2b.myshopify.com';
-const STOREFRONT_TOKEN = 'db0af6d0d1914551c0933c9cfeef76e7';
-const API_URL          = `https://${SHOPIFY_DOMAIN}/api/2024-01/graphql.json`;
+// Environment variables fallback for local dev without a build step.
+// In production (Vercel), these are replaced by the build step or injected.
+const SHOPIFY_DOMAIN = typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN 
+  ? process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN 
+  : 'ashfield-sdtkgk2b.myshopify.com';
+
+const STOREFRONT_TOKEN = typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN 
+  ? process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN 
+  : 'db0af6d0d1914551c0933c9cfeef76e7';
+
+const API_VERSION = typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_API_VERSION 
+  ? process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_API_VERSION 
+  : '2024-01';
+
+const API_URL = `https://${SHOPIFY_DOMAIN}/api/${API_VERSION}/graphql.json`;
 
 async function storefrontFetch(query, variables = {}) {
   const res = await fetch(API_URL, {
@@ -25,28 +35,25 @@ async function storefrontFetch(query, variables = {}) {
 
 /* ---------- Queries ---------- */
 const PRODUCTS_QUERY = `
-  query Products($first: Int!, $after: String) {
-    products(first: $first, after: $after) {
-      pageInfo { hasNextPage endCursor }
+  query Products($first: Int!, $query: String) {
+    products(first: $first, query: $query) {
       edges {
         node {
           id handle title descriptionHtml tags productType
-          priceRange {
-            minVariantPrice { amount currencyCode }
-            maxVariantPrice { amount currencyCode }
-          }
-          images(first: 6) {
-            edges { node { url altText width height } }
-          }
+          seo { title description }
+          priceRange { minVariantPrice { amount currencyCode } maxVariantPrice { amount currencyCode } }
+          images(first: 6) { edges { node { url altText width height } } }
           variants(first: 20) {
             edges {
               node {
                 id title sku availableForSale
                 price { amount currencyCode }
+                compareAtPrice { amount currencyCode }
                 selectedOptions { name value }
               }
             }
           }
+          options { name values }
         }
       }
     }
@@ -59,21 +66,20 @@ const COLLECTION_QUERY = `
       id title handle description
       image { url altText }
       products(first: $first) {
-        pageInfo { hasNextPage endCursor }
         edges {
           node {
-            id handle title descriptionHtml tags productType
+            id handle title descriptionHtml
+            seo { title description }
             priceRange { minVariantPrice { amount currencyCode } }
             images(first: 6) { edges { node { url altText } } }
             variants(first: 20) {
               edges {
                 node {
-                  id title sku availableForSale
-                  price { amount currencyCode }
-                  selectedOptions { name value }
+                  id title availableForSale price { amount currencyCode }
                 }
               }
             }
+            options { name values }
           }
         }
       }
@@ -85,6 +91,7 @@ const PRODUCT_QUERY = `
   query Product($handle: String!) {
     product(handle: $handle) {
       id handle title descriptionHtml tags productType
+      seo { title description }
       priceRange { minVariantPrice { amount currencyCode } }
       images(first: 10) { edges { node { url altText } } }
       variants(first: 30) {
@@ -92,33 +99,12 @@ const PRODUCT_QUERY = `
           node {
             id title sku availableForSale
             price { amount currencyCode }
+            compareAtPrice { amount currencyCode }
             selectedOptions { name value }
           }
         }
       }
       options { name values }
-    }
-  }
-`;
-
-const COLLECTIONS_QUERY = `
-  query Collections {
-    collections(first: 20) {
-      edges {
-        node {
-          id title handle description
-          image { url altText }
-          products(first: 4) {
-            edges {
-              node {
-                handle title
-                priceRange { minVariantPrice { amount currencyCode } }
-                images(first: 1) { edges { node { url altText } } }
-              }
-            }
-          }
-        }
-      }
     }
   }
 `;
@@ -151,28 +137,38 @@ const CART_CREATE = `
   }
 `;
 
+const CART_QUERY = `
+  query Cart($cartId: ID!) {
+    cart(id: $cartId) {
+      id checkoutUrl totalQuantity
+      cost { totalAmount { amount currencyCode } subtotalAmount { amount currencyCode } }
+      lines(first: 50) {
+        edges {
+          node {
+            id quantity
+            cost { totalAmount { amount currencyCode } }
+            merchandise {
+              ... on ProductVariant {
+                id title availableForSale
+                price { amount currencyCode }
+                selectedOptions { name value }
+                product { title handle images(first: 1) { edges { node { url altText } } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
 const CART_LINES_ADD = `
   mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) {
     cartLinesAdd(cartId: $cartId, lines: $lines) {
       cart {
         id checkoutUrl totalQuantity
         cost { totalAmount { amount currencyCode } subtotalAmount { amount currencyCode } }
-        lines(first: 50) {
-          edges {
-            node {
-              id quantity
-              cost { totalAmount { amount currencyCode } }
-              merchandise {
-                ... on ProductVariant {
-                  id title availableForSale
-                  price { amount currencyCode }
-                  selectedOptions { name value }
-                  product { title handle images(first: 1) { edges { node { url altText } } } }
-                }
-              }
-            }
-          }
-        }
+        lines(first: 50) { edges { node { id quantity cost { totalAmount { amount currencyCode } } merchandise { ... on ProductVariant { id title availableForSale price { amount currencyCode } product { title images(first: 1) { edges { node { url altText } } } } } } } } }
       }
       userErrors { field message }
     }
@@ -185,22 +181,7 @@ const CART_LINES_UPDATE = `
       cart {
         id checkoutUrl totalQuantity
         cost { totalAmount { amount currencyCode } subtotalAmount { amount currencyCode } }
-        lines(first: 50) {
-          edges {
-            node {
-              id quantity
-              cost { totalAmount { amount currencyCode } }
-              merchandise {
-                ... on ProductVariant {
-                  id title availableForSale
-                  price { amount currencyCode }
-                  selectedOptions { name value }
-                  product { title handle images(first: 1) { edges { node { url altText } } } }
-                }
-              }
-            }
-          }
-        }
+        lines(first: 50) { edges { node { id quantity cost { totalAmount { amount currencyCode } } merchandise { ... on ProductVariant { id title price { amount currencyCode } product { title images(first: 1) { edges { node { url altText } } } } } } } } }
       }
       userErrors { field message }
     }
@@ -213,22 +194,7 @@ const CART_LINES_REMOVE = `
       cart {
         id checkoutUrl totalQuantity
         cost { totalAmount { amount currencyCode } subtotalAmount { amount currencyCode } }
-        lines(first: 50) {
-          edges {
-            node {
-              id quantity
-              cost { totalAmount { amount currencyCode } }
-              merchandise {
-                ... on ProductVariant {
-                  id title availableForSale
-                  price { amount currencyCode }
-                  selectedOptions { name value }
-                  product { title handle images(first: 1) { edges { node { url altText } } } }
-                }
-              }
-            }
-          }
-        }
+        lines(first: 50) { edges { node { id quantity cost { totalAmount { amount currencyCode } } merchandise { ... on ProductVariant { id title price { amount currencyCode } product { title images(first: 1) { edges { node { url altText } } } } } } } } }
       }
       userErrors { field message }
     }
@@ -236,8 +202,8 @@ const CART_LINES_REMOVE = `
 `;
 
 /* ---------- API helpers ---------- */
-export async function fetchProducts(first = 12, after = null) {
-  const data = await storefrontFetch(PRODUCTS_QUERY, { first, after });
+export async function fetchProducts(first = 12, query = null) {
+  const data = await storefrontFetch(PRODUCTS_QUERY, { first, query });
   return data.products;
 }
 
@@ -251,9 +217,9 @@ export async function fetchProduct(handle) {
   return data.product;
 }
 
-export async function fetchCollections() {
-  const data = await storefrontFetch(COLLECTIONS_QUERY);
-  return data.collections;
+export async function fetchCart(cartId) {
+  const data = await storefrontFetch(CART_QUERY, { cartId });
+  return data.cart;
 }
 
 export async function cartCreate(lines) {
@@ -276,7 +242,6 @@ export async function cartLinesRemove(cartId, lineIds) {
   return data.cartLinesRemove;
 }
 
-/* ---------- Formatters ---------- */
 export function formatPrice(amount, currencyCode = 'INR') {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -284,21 +249,4 @@ export function formatPrice(amount, currencyCode = 'INR') {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(parseFloat(amount));
-}
-
-export function getProductImages(product) {
-  return product.images.edges.map(e => e.node);
-}
-
-export function getProductVariants(product) {
-  return product.variants.edges.map(e => e.node);
-}
-
-export function getFirstAvailableVariant(product) {
-  return getProductVariants(product).find(v => v.availableForSale)
-    || getProductVariants(product)[0];
-}
-
-export function getCartLines(cart) {
-  return cart.lines.edges.map(e => e.node);
 }

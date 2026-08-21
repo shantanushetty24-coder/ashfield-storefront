@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy | ASHFIELD</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <div class="menu-toggle" id="mobile-menu-btn"><span></span><span></span></div>
+      <nav class="site-nav">
+        <a href="collections.html" class="site-nav__link">Shop</a>
+        <a href="collections.html" class="site-nav__link">Collections</a>
+        <a href="about.html" class="site-nav__link">About</a>
+      </nav>
+      <a href="index.html" class="site-header__logo">ASHFIELD<span>.</span></a>
+      <div class="site-header__actions">
+        <button class="btn-icon" id="cart-toggle" aria-label="Open Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span class="cart-count" id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-nav" id="mobile-nav">
+    <button class="mobile-nav__close" id="mobile-close-btn">&times;</button>
+    <a href="collections.html" class="mobile-nav__link">Shop All</a>
+    <a href="about.html" class="mobile-nav__link">About</a>
+    <a href="contact.html" class="mobile-nav__link">Contact</a>
+  </div>
+  <main class="section">
+    <div class="container" style="max-width:44rem;">
+      <h1 style="font-size:clamp(1.75rem,5vw,3rem); font-weight:700; letter-spacing:-0.02em; text-transform:uppercase; margin-bottom:3rem;">Privacy Policy</h1>
+      <div style="color:var(--c-stone); line-height:1.8; font-size:0.9375rem;">
+        <p class="policy-notice" style="background:#f0ede8; border-left:3px solid var(--c-clay); padding:1rem 1.25rem; color:var(--c-ink); margin-bottom:2rem; font-size:0.875rem;"><strong>MERCHANT NOTE:</strong> This is a placeholder. Replace with a legally approved Privacy Policy before launch. Consult a legal professional.</p>
+<p>ASHFIELD STUDIO is committed to protecting your personal information and your right to privacy. This Privacy Policy explains how we collect, use, and share information about you when you use our website and services.</p>
+<h2 style="color:var(--c-ink); font-size:1rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-top:2rem; margin-bottom:0.75rem;">Information We Collect</h2>
+<p>We collect information you provide directly to us, such as when you create an account, make a purchase, or contact us for support. This may include your name, email address, shipping address, and payment information.</p>
+<h2 style="color:var(--c-ink); font-size:1rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-top:2rem; margin-bottom:0.75rem;">Contact</h2>
+<p>For privacy enquiries, contact <a href="mailto:support@ashfield.com" style="color:var(--c-ink); text-decoration:underline;">support@ashfield.com</a>.</p>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div><div class="site-footer__brand-name">ASHFIELD<span>.</span></div><p class="site-footer__tagline">Premium contemporary menswear. Refined, relaxed, understated.</p></div>
+      <div><div class="site-footer__col-title">Shop</div><div class="site-footer__links"><a href="collections.html" class="site-footer__link">All Products</a></div></div>
+      <div><div class="site-footer__col-title">Support</div><div class="site-footer__links"><a href="contact.html" class="site-footer__link">Contact</a><a href="shipping.html" class="site-footer__link">Shipping</a><a href="returns.html" class="site-footer__link">Returns</a><a href="privacy.html" class="site-footer__link">Privacy</a><a href="terms.html" class="site-footer__link">Terms</a></div></div>
+    </div>
+    <div class="container site-footer__bottom"><div class="site-footer__copyright">&copy; 2026 ASHFIELD STUDIO. All rights reserved.</div></div>
+  </footer>
+    <div id="cart-drawer-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:150;"></div>
+  <div id="cart-drawer" style="position:fixed; top:0; right:0; bottom:0; width:100%; max-width:400px; background:var(--c-bone); z-index:200; transform:translateX(100%); transition:transform 0.3s ease-out; display:flex; flex-direction:column; box-shadow:-4px 0 24px rgba(0,0,0,0.1);">
+    <div style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--c-stone);"><h2 style="font-size:1rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Your Cart</h2><button id="cart-close" style="font-size:1.5rem; color:var(--c-ink);" aria-label="Close cart">&times;</button></div>
+    <div id="cart-items" style="flex:1; overflow-y:auto; padding:1.5rem; display:flex; flex-direction:column; gap:1.5rem;"><p id="cart-empty-msg" style="text-align:center; color:var(--c-stone); margin-top:2rem;">Your cart is empty.</p></div>
+    <div style="padding:1.5rem; border-top:1px solid var(--c-stone); background:var(--c-bone);"><div style="display:flex; justify-content:space-between; margin-bottom:1rem; font-weight:600; font-size:0.875rem; text-transform:uppercase; letter-spacing:0.05em;"><span>Subtotal</span><span id="cart-subtotal">&#8377;0</span></div><a id="checkout-btn" href="#" class="btn btn--primary btn--full" style="opacity:0.5; pointer-events:none; padding:1.25rem; text-align:center;">CHECKOUT</a></div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
